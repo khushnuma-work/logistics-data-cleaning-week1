@@ -1,0 +1,107 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "code",
+      "source": [
+        "import pandas as pd\n",
+        "\n",
+        "# 1. Create sample logistics shipment data (rows = shipments, columns = details)\n",
+        "raw_data = {\n",
+        "    \"shipment_id\": [\"SHP-101\", \"SHP-102\", \"SHP-103\", \"SHP-103\", \"SHP-104\", \"SHP-105\"],\n",
+        "    \"city\": [\" lucknow \", \"DELHI\", \"Mumbai\", \"Mumbai\", None, \"bengaluru\"],\n",
+        "    \"weight_kg\": [12.5, -4.0, 8.2, 8.2, 15.0, None],\n",
+        "    \"delivery_days\": [3, 5, None, None, 2, 4],\n",
+        "    \"status\": [\"Delivered\", \"delivered\", \"In Transit\", \"In Transit\", \"Delayed\", \"DELIVERED\"],\n",
+        "}\n",
+        "\n",
+        "# 2. Turn the dictionary into a table (called a DataFrame)\n",
+        "df = pd.DataFrame(raw_data)\n",
+        "\n",
+        "print(\"--- BEFORE CLEANING ---\")\n",
+        "print(df)\n",
+        "print(\"\\nMissing values per column:\")\n",
+        "print(df.isnull().sum())\n",
+        "\n",
+        "# 3. Remove exact duplicate rows so SHP-103 is not counted twice\n",
+        "df = df.drop_duplicates()\n",
+        "\n",
+        "# 4. Clean text columns: remove extra spaces and make capitalization consistent\n",
+        "df[\"city\"] = df[\"city\"].fillna(\"Unknown\").str.strip().str.title()\n",
+        "df[\"status\"] = df[\"status\"].fillna(\"Unknown\").str.strip().str.title()\n",
+        "\n",
+        "# 5. Fix impossible negative weights by turning negative numbers into positive ones\n",
+        "df.loc[df[\"weight_kg\"] < 0, \"weight_kg\"] = df[\"weight_kg\"].abs()\n",
+        "\n",
+        "# 6. Fill missing weight and delivery_days with the median (middle value)\n",
+        "df[\"weight_kg\"] = df[\"weight_kg\"].fillna(df[\"weight_kg\"].median())\n",
+        "df[\"delivery_days\"] = df[\"delivery_days\"].fillna(df[\"delivery_days\"].median())\n",
+        "\n",
+        "# 7. Make sure delivery_days is a whole number (integer)\n",
+        "df[\"delivery_days\"] = df[\"delivery_days\"].astype(int)\n",
+        "\n",
+        "print(\"\\n--- AFTER CLEANING ---\")\n",
+        "print(df)\n",
+        "\n",
+        "# 8. Save the cleaned table to a CSV file so you can use or download it\n",
+        "df.to_csv(\"cleaned_logistics_shipments.csv\", index=False)\n",
+        "print(\"\\nSaved cleaned_logistics_shipments.csv successfully!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "1qF7eihGUZ1B",
+        "outputId": "20fd58bf-0f9a-4224-8537-cb0fb1785a5d"
+      },
+      "execution_count": 5,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "--- BEFORE CLEANING ---\n",
+            "  shipment_id       city  weight_kg  delivery_days      status\n",
+            "0     SHP-101   lucknow        12.5            3.0   Delivered\n",
+            "1     SHP-102      DELHI       -4.0            5.0   delivered\n",
+            "2     SHP-103     Mumbai        8.2            NaN  In Transit\n",
+            "3     SHP-103     Mumbai        8.2            NaN  In Transit\n",
+            "4     SHP-104       None       15.0            2.0     Delayed\n",
+            "5     SHP-105  bengaluru        NaN            4.0   DELIVERED\n",
+            "\n",
+            "Missing values per column:\n",
+            "shipment_id      0\n",
+            "city             1\n",
+            "weight_kg        1\n",
+            "delivery_days    2\n",
+            "status           0\n",
+            "dtype: int64\n",
+            "\n",
+            "--- AFTER CLEANING ---\n",
+            "  shipment_id       city  weight_kg  delivery_days      status\n",
+            "0     SHP-101    Lucknow      12.50              3   Delivered\n",
+            "1     SHP-102      Delhi       4.00              5   Delivered\n",
+            "2     SHP-103     Mumbai       8.20              3  In Transit\n",
+            "4     SHP-104    Unknown      15.00              2     Delayed\n",
+            "5     SHP-105  Bengaluru      10.35              4   Delivered\n",
+            "\n",
+            "Saved cleaned_logistics_shipments.csv successfully!\n"
+          ]
+        }
+      ]
+    }
+  ]
+}
